@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">WorkAuto 企业微信打卡服务</string>
+    <string name="accessibility_service_description">用于在设定时间段内自动打开企业微信工作台、核验打卡状态或点击上下班打卡按钮（不会读取聊天内容，遇到早退/外勤时自动中止）。</string>
+</resources>
