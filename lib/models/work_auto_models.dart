@@ -75,6 +75,7 @@ class AppConfigModel {
     required this.locationWaitTimeoutSeconds,
     required this.maxRetryCount,
     required this.retryDelaySeconds,
+    this.themeMode = 'system',
   });
 
   final bool enabled;
@@ -93,6 +94,7 @@ class AppConfigModel {
   final int locationWaitTimeoutSeconds;
   final int maxRetryCount;
   final int retryDelaySeconds;
+  final String themeMode;
 
   factory AppConfigModel.defaults() => const AppConfigModel(
         enabled: true,
@@ -119,6 +121,7 @@ class AppConfigModel {
         locationWaitTimeoutSeconds: 15,
         maxRetryCount: 2,
         retryDelaySeconds: 30,
+        themeMode: 'system',
       );
 
   AppConfigModel copyWith({
@@ -138,6 +141,7 @@ class AppConfigModel {
     int? locationWaitTimeoutSeconds,
     int? maxRetryCount,
     int? retryDelaySeconds,
+    String? themeMode,
   }) {
     return AppConfigModel(
       enabled: enabled ?? this.enabled,
@@ -160,6 +164,7 @@ class AppConfigModel {
           locationWaitTimeoutSeconds ?? this.locationWaitTimeoutSeconds,
       maxRetryCount: maxRetryCount ?? this.maxRetryCount,
       retryDelaySeconds: retryDelaySeconds ?? this.retryDelaySeconds,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 
@@ -180,10 +185,14 @@ class AppConfigModel {
         'locationWaitTimeoutSeconds': locationWaitTimeoutSeconds,
         'maxRetryCount': maxRetryCount,
         'retryDelaySeconds': retryDelaySeconds,
+        'themeMode': themeMode,
       };
 
   factory AppConfigModel.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return AppConfigModel.defaults();
+    final rawTheme = (map['themeMode'] as String?)?.toLowerCase();
+    final normalizedTheme =
+        (rawTheme == 'light' || rawTheme == 'dark') ? rawTheme! : 'system';
     return AppConfigModel(
       enabled: (map['enabled'] as bool?) ?? true,
       morning: ShiftWindowModel.fromMap(
@@ -215,6 +224,7 @@ class AppConfigModel {
           (map['locationWaitTimeoutSeconds'] as num?)?.toInt() ?? 15,
       maxRetryCount: (map['maxRetryCount'] as num?)?.toInt() ?? 2,
       retryDelaySeconds: (map['retryDelaySeconds'] as num?)?.toInt() ?? 30,
+      themeMode: normalizedTheme,
     );
   }
 }
@@ -565,6 +575,58 @@ class PermissionsStatusModel {
   }
 }
 
+class DaySchedulePreviewModel {
+  const DaySchedulePreviewModel({
+    required this.date,
+    required this.dayOfWeek,
+    required this.isWorkday,
+    required this.reason,
+    required this.source,
+  });
+
+  final String date;
+  final int dayOfWeek; // 1 (Mon) .. 7 (Sun)
+  final bool isWorkday;
+  final String reason;
+  final String source;
+
+  String get weekdayLabel => switch (dayOfWeek) {
+        1 => '周一',
+        2 => '周二',
+        3 => '周三',
+        4 => '周四',
+        5 => '周五',
+        6 => '周六',
+        7 => '周日',
+        _ => '',
+      };
+
+  String get shortDay {
+    final parts = date.split('-');
+    if (parts.length == 3) return parts[2];
+    return date;
+  }
+
+  String get shortTag => switch (source) {
+        'OVERRIDE_WORK' => '补班',
+        'OVERRIDE_OFF' => '手休',
+        'LEAVE' => '请假',
+        'HOLIDAY' => '假日',
+        'MAKEUP' => '调休',
+        'WEEKEND' => '周末',
+        _ => '上班',
+      };
+
+  factory DaySchedulePreviewModel.fromMap(Map<dynamic, dynamic> map) =>
+      DaySchedulePreviewModel(
+        date: (map['date'] as String?) ?? '',
+        dayOfWeek: (map['dayOfWeek'] as num?)?.toInt() ?? 1,
+        isWorkday: (map['isWorkday'] as bool?) ?? true,
+        reason: (map['reason'] as String?) ?? '',
+        source: (map['source'] as String?) ?? 'WEEKDAY',
+      );
+}
+
 class DashboardStateModel {
   const DashboardStateModel({
     required this.config,
@@ -574,6 +636,7 @@ class DashboardStateModel {
     required this.todayDate,
     required this.todayIsWorkday,
     required this.todayReason,
+    this.upcomingDays = const [],
     required this.isRunning,
     required this.permissions,
     required this.recentHistory,
@@ -587,6 +650,7 @@ class DashboardStateModel {
   final String todayDate;
   final bool todayIsWorkday;
   final String todayReason;
+  final List<DaySchedulePreviewModel> upcomingDays;
   final bool isRunning;
   final PermissionsStatusModel permissions;
   final List<PunchHistoryEntryModel> recentHistory;
@@ -600,6 +664,7 @@ class DashboardStateModel {
         todayDate: '',
         todayIsWorkday: true,
         todayReason: '常规工作日',
+        upcomingDays: const [],
         isRunning: false,
         permissions: PermissionsStatusModel.defaults(),
         recentHistory: const [],
@@ -618,6 +683,11 @@ class DashboardStateModel {
       todayDate: (map['todayDate'] as String?) ?? '',
       todayIsWorkday: (map['todayIsWorkday'] as bool?) ?? true,
       todayReason: (map['todayReason'] as String?) ?? '',
+      upcomingDays: (map['upcomingDays'] as List<dynamic>?)
+              ?.whereType<Map<dynamic, dynamic>>()
+              .map(DaySchedulePreviewModel.fromMap)
+              .toList() ??
+          const [],
       isRunning: (map['isRunning'] as bool?) ?? false,
       permissions: PermissionsStatusModel.fromMap(
         map['permissions'] as Map<dynamic, dynamic>?,

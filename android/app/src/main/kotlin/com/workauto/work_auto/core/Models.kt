@@ -128,6 +128,7 @@ data class AppConfig(
     val locationWaitTimeoutSeconds: Int = 15,
     val maxRetryCount: Int = 2,
     val retryDelaySeconds: Int = 30,
+    val themeMode: String = "system", // "system" | "light" | "dark"
 ) {
     fun windowFor(shift: ShiftType): ShiftWindow = when (shift) {
         ShiftType.MORNING -> morning
@@ -151,6 +152,7 @@ data class AppConfig(
         put("locationWaitTimeoutSeconds", locationWaitTimeoutSeconds)
         put("maxRetryCount", maxRetryCount)
         put("retryDelaySeconds", retryDelaySeconds)
+        put("themeMode", themeMode)
     }
 
     fun toMap(): Map<String, Any> = mapOf(
@@ -170,9 +172,16 @@ data class AppConfig(
         "locationWaitTimeoutSeconds" to locationWaitTimeoutSeconds,
         "maxRetryCount" to maxRetryCount,
         "retryDelaySeconds" to retryDelaySeconds,
+        "themeMode" to themeMode,
     )
 
     companion object {
+        private fun normalizeThemeMode(raw: String?): String = when (raw?.lowercase()) {
+            "light" -> "light"
+            "dark" -> "dark"
+            else -> "system"
+        }
+
         fun fromJson(obj: JSONObject?): AppConfig {
             if (obj == null) return AppConfig()
             return AppConfig(
@@ -194,6 +203,7 @@ data class AppConfig(
                 locationWaitTimeoutSeconds = obj.optInt("locationWaitTimeoutSeconds", 15).coerceIn(5, 45),
                 maxRetryCount = obj.optInt("maxRetryCount", 2).coerceIn(0, 5),
                 retryDelaySeconds = obj.optInt("retryDelaySeconds", 30).coerceIn(10, 120),
+                themeMode = normalizeThemeMode(obj.optString("themeMode", "system")),
             )
         }
 
@@ -217,6 +227,7 @@ data class AppConfig(
                 locationWaitTimeoutSeconds = (map["locationWaitTimeoutSeconds"] as? Number)?.toInt()?.coerceIn(5, 45) ?: 15,
                 maxRetryCount = (map["maxRetryCount"] as? Number)?.toInt()?.coerceIn(0, 5) ?: 2,
                 retryDelaySeconds = (map["retryDelaySeconds"] as? Number)?.toInt()?.coerceIn(10, 120) ?: 30,
+                themeMode = normalizeThemeMode(map["themeMode"] as? String),
             )
         }
     }

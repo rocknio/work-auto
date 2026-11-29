@@ -96,7 +96,8 @@ class KeepAliveService : Service() {
         val title = if (accessibilityOk) "WorkAuto 守护运行中" else "WorkAuto ⚠️ 无障碍服务未开启"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_workauto)
+            .setColor(0xFF1A5E68.toInt())
             .setContentTitle(title)
             .setContentText(contentText)
             .setOngoing(true)

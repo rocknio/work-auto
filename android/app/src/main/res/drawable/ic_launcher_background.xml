@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="14"
+                android:startY="10"
+                android:endX="96"
+                android:endY="100"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF25818B" />
+                <item android:offset="0.55" android:color="#FF1A5E68" />
+                <item android:offset="1" android:color="#FF103F48" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle luminous halo in upper-left for soft Material You depth -->
+    <path
+        android:fillColor="#1A8BE7F0"
+        android:pathData="M-8,8 A56,56 0 1,1 96,52 A56,56 0 1,1 -8,8 Z" />
+</vector>

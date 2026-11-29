@@ -45,9 +45,14 @@ class MainActivity : FlutterActivity() {
             "getDashboardState" -> {
                 val config = store.getAppConfig()
                 val calendar = store.getCalendarConfig()
-                val nextTask = AlarmScheduler.reschedule(applicationContext, forceReroll = false)
+                val nextTask = AlarmScheduler.reschedule(
+                    applicationContext,
+                    forceReroll = false,
+                    emitEvent = false,
+                )
                 val today = LocalDate.now()
                 val todayStatus = WorkdayCalendar.resolve(today, calendar)
+                val upcomingDays = WorkdayCalendar.previewDays(today, 7, calendar)
                 val response = hashMapOf<String, Any?>(
                     "config" to config.toMap(),
                     "calendar" to calendar.toMap(),
@@ -56,6 +61,7 @@ class MainActivity : FlutterActivity() {
                     "todayDate" to today.toString(),
                     "todayIsWorkday" to todayStatus.isWorkday,
                     "todayReason" to todayStatus.reason,
+                    "upcomingDays" to upcomingDays.map { it.toMap() },
                     "isRunning" to PunchOrchestrator.isBusy(),
                     "permissions" to PermissionHelper.getStatusMap(applicationContext),
                     "recentHistory" to store.getPunchHistory().take(15).map { it.toMap() },
@@ -153,6 +159,8 @@ class MainActivity : FlutterActivity() {
                 when (shiftArg) {
                     "MORNING" -> updatedSkipped.add("$todayStr:MORNING")
                     "EVENING" -> updatedSkipped.add("$todayStr:EVENING")
+                    "UNSKIP_MORNING" -> updatedSkipped.remove("$todayStr:MORNING")
+                    "UNSKIP_EVENING" -> updatedSkipped.remove("$todayStr:EVENING")
                     "CLEAR_TODAY" -> {
                         updatedSkipped.remove("$todayStr:MORNING")
                         updatedSkipped.remove("$todayStr:EVENING")

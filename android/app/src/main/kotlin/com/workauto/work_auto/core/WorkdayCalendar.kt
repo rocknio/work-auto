@@ -11,7 +11,24 @@ import java.time.LocalDate
 data class WorkdayResolution(
     val isWorkday: Boolean,
     val reason: String,
+    val source: String = "WEEKDAY", // OVERRIDE_WORK | OVERRIDE_OFF | LEAVE | HOLIDAY | MAKEUP | WEEKEND | WEEKDAY
 )
+
+data class DaySchedulePreview(
+    val date: String,
+    val dayOfWeek: Int, // 1 (Mon) .. 7 (Sun)
+    val isWorkday: Boolean,
+    val reason: String,
+    val source: String,
+) {
+    fun toMap(): Map<String, Any> = mapOf(
+        "date" to date,
+        "dayOfWeek" to dayOfWeek,
+        "isWorkday" to isWorkday,
+        "reason" to reason,
+        "source" to source,
+    )
+}
 
 /**
  * 工作日与法定节假日判定引擎。
@@ -73,8 +90,8 @@ object WorkdayCalendar {
 
         // 1. 单日手动覆写
         when (config.manualOverrides[dateStr]?.uppercase()) {
-            "WORK" -> return WorkdayResolution(true, "手动设为上班")
-            "OFF" -> return WorkdayResolution(false, "手动设为休息")
+            "WORK" -> return WorkdayResolution(true, "手动设为上班", "OVERRIDE_WORK")
+            "OFF" -> return WorkdayResolution(false, "手动设为休息", "OVERRIDE_OFF")
         }
 
         // 2. 请假区间
@@ -83,7 +100,7 @@ object WorkdayCalendar {
             val end = runCatching { LocalDate.parse(range.endDate) }.getOrNull() ?: continue
             if (!date.isBefore(start) && !date.isAfter(end)) {
                 val label = if (range.note.isNotBlank()) "请假：${range.note}" else "请假区间"
-                return WorkdayResolution(false, label)
+                return WorkdayResolution(false, label, "LEAVE")
             }
         }
 
@@ -99,17 +116,39 @@ object WorkdayCalendar {
                 }
             if (dayInfo != null) {
                 return if (dayInfo.isOffDay) {
-                    WorkdayResolution(false, "法定节假日：${dayInfo.name}")
+                    WorkdayResolution(false, "法定节假日：${dayInfo.name}", "HOLIDAY")
                 } else {
-                    WorkdayResolution(true, "调休补班：${dayInfo.name}")
+                    WorkdayResolution(true, "调休补班：${dayInfo.name}", "MAKEUP")
                 }
             }
         }
 
         // 4. 默认周一至周五
         return when (date.dayOfWeek) {
-            DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> WorkdayResolution(false, "周末休息")
-            else -> WorkdayResolution(true, "常规工作日")
+            DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> WorkdayResolution(false, "周末休息", "WEEKEND")
+            else -> WorkdayResolution(true, "常规工作日", "WEEKDAY")
+        }
+    }
+
+    /**
+     * 生成从 startDate 起连续 days 天的排班生效预览（复用统一优先级判定）。
+     */
+    fun previewDays(
+        startDate: LocalDate,
+        days: Int,
+        config: CalendarConfig,
+    ): List<DaySchedulePreview> {
+        val safeDays = days.coerceIn(1, 31)
+        return (0 until safeDays).map { offset ->
+            val target = startDate.plusDays(offset.toLong())
+            val res = resolve(target, config)
+            DaySchedulePreview(
+                date = target.toString(),
+                dayOfWeek = target.dayOfWeek.value,
+                isWorkday = res.isWorkday,
+                reason = res.reason,
+                source = res.source,
+            )
         }
     }
 

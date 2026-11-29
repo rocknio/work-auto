@@ -173,4 +173,29 @@ class CoreEngineUnitTest {
         assertEquals(PunchPageDecisionType.NEED_CLICK_PUNCH, eveningClick.type)
         assertEquals("下班打卡", eveningClick.targetButtonLabel)
     }
+
+    @Test
+    fun workdayCalendar_previewDaysReturnsAccurateSourcesForSevenDays() {
+        val config = CalendarConfig(
+            useCnHolidays = true,
+            manualOverrides = mapOf("2026-11-29" to "WORK"),
+            leaveRanges = listOf(LeaveRange("lv1", "2026-12-01", "2026-12-02", "年假")),
+        )
+        val preview = WorkdayCalendar.previewDays(LocalDate.of(2026, 11, 29), 7, config)
+        assertEquals(7, preview.size)
+        // 2026-11-29 周日被手动覆写为上班
+        assertTrue(preview[0].isWorkday)
+        assertEquals("OVERRIDE_WORK", preview[0].source)
+        // 2026-11-30 周一常规工作日
+        assertTrue(preview[1].isWorkday)
+        assertEquals("WEEKDAY", preview[1].source)
+        // 2026-12-01 / 12-02 请假区间
+        assertFalse(preview[2].isWorkday)
+        assertEquals("LEAVE", preview[2].source)
+        assertFalse(preview[3].isWorkday)
+        assertEquals("LEAVE", preview[3].source)
+        // 2026-12-05 周六
+        assertFalse(preview[6].isWorkday)
+        assertEquals("WEEKEND", preview[6].source)
+    }
 }

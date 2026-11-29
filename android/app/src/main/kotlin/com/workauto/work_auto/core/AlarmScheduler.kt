@@ -23,6 +23,7 @@ object AlarmScheduler {
         context: Context,
         forceReroll: Boolean = false,
         excludeSlotKeys: Set<String> = emptySet(),
+        emitEvent: Boolean = true,
     ): ScheduledTask? {
         val appContext = context.applicationContext
         val store = WorkAutoStore(appContext)
@@ -42,7 +43,10 @@ object AlarmScheduler {
             excludeSlotKeys = excludeSlotKeys,
         )
 
-        store.saveScheduledTask(nextTask)
+        val changed = nextTask != existing
+        if (changed) {
+            store.saveScheduledTask(nextTask)
+        }
 
         if (nextTask == null) {
             cancelAlarm(appContext)
@@ -51,7 +55,9 @@ object AlarmScheduler {
         }
 
         KeepAliveService.syncState(appContext)
-        EventBus.emit("schedule_updated", nextTask?.toMap())
+        if (emitEvent && (changed || forceReroll)) {
+            EventBus.emit("schedule_updated", nextTask?.toMap())
+        }
         return nextTask
     }
 
