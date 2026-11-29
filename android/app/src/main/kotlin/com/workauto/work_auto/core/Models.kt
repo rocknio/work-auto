@@ -129,6 +129,8 @@ data class AppConfig(
     val maxRetryCount: Int = 2,
     val retryDelaySeconds: Int = 30,
     val themeMode: String = "system", // "system" | "light" | "dark"
+    val autoStartOnBoot: Boolean = true,
+    val launchAppOnBoot: Boolean = false,
 ) {
     fun windowFor(shift: ShiftType): ShiftWindow = when (shift) {
         ShiftType.MORNING -> morning
@@ -153,6 +155,8 @@ data class AppConfig(
         put("maxRetryCount", maxRetryCount)
         put("retryDelaySeconds", retryDelaySeconds)
         put("themeMode", themeMode)
+        put("autoStartOnBoot", autoStartOnBoot)
+        put("launchAppOnBoot", launchAppOnBoot)
     }
 
     fun toMap(): Map<String, Any> = mapOf(
@@ -173,6 +177,8 @@ data class AppConfig(
         "maxRetryCount" to maxRetryCount,
         "retryDelaySeconds" to retryDelaySeconds,
         "themeMode" to themeMode,
+        "autoStartOnBoot" to autoStartOnBoot,
+        "launchAppOnBoot" to launchAppOnBoot,
     )
 
     companion object {
@@ -204,6 +210,8 @@ data class AppConfig(
                 maxRetryCount = obj.optInt("maxRetryCount", 2).coerceIn(0, 5),
                 retryDelaySeconds = obj.optInt("retryDelaySeconds", 30).coerceIn(10, 120),
                 themeMode = normalizeThemeMode(obj.optString("themeMode", "system")),
+                autoStartOnBoot = obj.optBoolean("autoStartOnBoot", true),
+                launchAppOnBoot = obj.optBoolean("launchAppOnBoot", false),
             )
         }
 
@@ -228,6 +236,8 @@ data class AppConfig(
                 maxRetryCount = (map["maxRetryCount"] as? Number)?.toInt()?.coerceIn(0, 5) ?: 2,
                 retryDelaySeconds = (map["retryDelaySeconds"] as? Number)?.toInt()?.coerceIn(10, 120) ?: 30,
                 themeMode = normalizeThemeMode(map["themeMode"] as? String),
+                autoStartOnBoot = (map["autoStartOnBoot"] as? Boolean) ?: true,
+                launchAppOnBoot = (map["launchAppOnBoot"] as? Boolean) ?: false,
             )
         }
     }

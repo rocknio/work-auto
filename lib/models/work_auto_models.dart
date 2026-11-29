@@ -76,6 +76,8 @@ class AppConfigModel {
     required this.maxRetryCount,
     required this.retryDelaySeconds,
     this.themeMode = 'system',
+    this.autoStartOnBoot = true,
+    this.launchAppOnBoot = false,
   });
 
   final bool enabled;
@@ -95,6 +97,8 @@ class AppConfigModel {
   final int maxRetryCount;
   final int retryDelaySeconds;
   final String themeMode;
+  final bool autoStartOnBoot;
+  final bool launchAppOnBoot;
 
   factory AppConfigModel.defaults() => const AppConfigModel(
         enabled: true,
@@ -122,6 +126,8 @@ class AppConfigModel {
         maxRetryCount: 2,
         retryDelaySeconds: 30,
         themeMode: 'system',
+        autoStartOnBoot: true,
+        launchAppOnBoot: false,
       );
 
   AppConfigModel copyWith({
@@ -142,6 +148,8 @@ class AppConfigModel {
     int? maxRetryCount,
     int? retryDelaySeconds,
     String? themeMode,
+    bool? autoStartOnBoot,
+    bool? launchAppOnBoot,
   }) {
     return AppConfigModel(
       enabled: enabled ?? this.enabled,
@@ -165,6 +173,8 @@ class AppConfigModel {
       maxRetryCount: maxRetryCount ?? this.maxRetryCount,
       retryDelaySeconds: retryDelaySeconds ?? this.retryDelaySeconds,
       themeMode: themeMode ?? this.themeMode,
+      autoStartOnBoot: autoStartOnBoot ?? this.autoStartOnBoot,
+      launchAppOnBoot: launchAppOnBoot ?? this.launchAppOnBoot,
     );
   }
 
@@ -186,6 +196,8 @@ class AppConfigModel {
         'maxRetryCount': maxRetryCount,
         'retryDelaySeconds': retryDelaySeconds,
         'themeMode': themeMode,
+        'autoStartOnBoot': autoStartOnBoot,
+        'launchAppOnBoot': launchAppOnBoot,
       };
 
   factory AppConfigModel.fromMap(Map<dynamic, dynamic>? map) {
@@ -225,6 +237,8 @@ class AppConfigModel {
       maxRetryCount: (map['maxRetryCount'] as num?)?.toInt() ?? 2,
       retryDelaySeconds: (map['retryDelaySeconds'] as num?)?.toInt() ?? 30,
       themeMode: normalizedTheme,
+      autoStartOnBoot: (map['autoStartOnBoot'] as bool?) ?? true,
+      launchAppOnBoot: (map['launchAppOnBoot'] as bool?) ?? false,
     );
   }
 }
@@ -637,6 +651,7 @@ class DashboardStateModel {
     required this.todayIsWorkday,
     required this.todayReason,
     this.upcomingDays = const [],
+    this.lastBootRecoveredAt = 0,
     required this.isRunning,
     required this.permissions,
     required this.recentHistory,
@@ -651,6 +666,7 @@ class DashboardStateModel {
   final bool todayIsWorkday;
   final String todayReason;
   final List<DaySchedulePreviewModel> upcomingDays;
+  final int lastBootRecoveredAt;
   final bool isRunning;
   final PermissionsStatusModel permissions;
   final List<PunchHistoryEntryModel> recentHistory;
@@ -665,6 +681,7 @@ class DashboardStateModel {
         todayIsWorkday: true,
         todayReason: '常规工作日',
         upcomingDays: const [],
+        lastBootRecoveredAt: 0,
         isRunning: false,
         permissions: PermissionsStatusModel.defaults(),
         recentHistory: const [],
@@ -688,6 +705,7 @@ class DashboardStateModel {
               .map(DaySchedulePreviewModel.fromMap)
               .toList() ??
           const [],
+      lastBootRecoveredAt: (map['lastBootRecoveredAt'] as num?)?.toInt() ?? 0,
       isRunning: (map['isRunning'] as bool?) ?? false,
       permissions: PermissionsStatusModel.fromMap(
         map['permissions'] as Map<dynamic, dynamic>?,

@@ -209,11 +209,18 @@ void main() {
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
 
+    final settingsListScrollable = find
+        .descendant(
+          of: find.byType(ListView).last,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+
     final keyField = find.widgetWithText(TextField, 'Server酱 SendKey');
     await tester.scrollUntilVisible(
       keyField,
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: settingsListScrollable,
     );
     await tester.enterText(keyField, 'SCT_TEST_KEY_123');
     await tester.pump();
@@ -230,19 +237,38 @@ void main() {
     await tester.scrollUntilVisible(
       sendTestBtn,
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: settingsListScrollable,
     );
     await tester.tap(sendTestBtn);
     await tester.pumpAndSettle();
     expect(fake.lastTestSendKey, 'SCT_TEST_KEY_123');
     expect(fake.config.serverChanSendKey, 'SCT_TEST_KEY_123');
 
+    // 验证系统启动自启开关与「开机同时自动打开主界面」联动
+    final launchOnBootTile = find.text('开机同时自动打开主界面');
+    await tester.scrollUntilVisible(
+      launchOnBootTile,
+      200,
+      scrollable: settingsListScrollable,
+    );
+    await tester.tap(launchOnBootTile);
+    await tester.pumpAndSettle();
+    expect(fake.config.launchAppOnBoot, isTrue);
+
+    final autoStartTile = find.text('开机自动启动守护服务与排程');
+    await tester.ensureVisible(autoStartTile);
+    await tester.pumpAndSettle();
+    await tester.tap(autoStartTile);
+    await tester.pumpAndSettle();
+    expect(fake.config.autoStartOnBoot, isFalse);
+    expect(fake.config.launchAppOnBoot, isFalse);
+
     // 切换深色外观主题并落盘
     final darkSegment = find.text('深色');
     await tester.scrollUntilVisible(
       darkSegment,
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: settingsListScrollable,
     );
     await tester.tap(darkSegment);
     await tester.pumpAndSettle();

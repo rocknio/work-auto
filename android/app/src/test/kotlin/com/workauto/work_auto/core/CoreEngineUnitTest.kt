@@ -198,4 +198,80 @@ class CoreEngineUnitTest {
         assertFalse(preview[6].isWorkday)
         assertEquals("WEEKEND", preview[6].source)
     }
+
+    @Test
+    fun bootPolicy_handlesDirectBootDedupAutoStartAndMaintenanceActions() {
+        // 锁屏未解锁（Direct-Boot）时不应读加密存储或恢复
+        val locked = BootPolicy.evaluate(
+            action = BootPolicy.ACTION_LOCKED_BOOT_COMPLETED,
+            userUnlocked = false,
+            autoStartOnBoot = true,
+            launchAppOnBoot = true,
+            notifyOnBoot = true,
+            hasSendKey = true,
+            currentBootCount = 10,
+            lastHandledBootCount = 9,
+        )
+        assertFalse(locked.shouldReschedule)
+        assertEquals("direct_boot_locked", locked.reason)
+
+        // 首次收到开机广播且开启自启 + 拉起主界面
+        val firstBoot = BootPolicy.evaluate(
+            action = BootPolicy.ACTION_BOOT_COMPLETED,
+            userUnlocked = true,
+            autoStartOnBoot = true,
+            launchAppOnBoot = true,
+            notifyOnBoot = true,
+            hasSendKey = true,
+            currentBootCount = 10,
+            lastHandledBootCount = 9,
+        )
+        assertTrue(firstBoot.shouldReschedule)
+        assertTrue(firstBoot.shouldLaunchUi)
+        assertTrue(firstBoot.shouldSendBootNotification)
+        assertTrue(firstBoot.shouldRecordBootHandled)
+
+        // 同一次开机再次收到 QUICKBOOT / USER_UNLOCKED，必须去重
+        val duplicateBoot = BootPolicy.evaluate(
+            action = BootPolicy.ACTION_QUICKBOOT_POWERON,
+            userUnlocked = true,
+            autoStartOnBoot = true,
+            launchAppOnBoot = true,
+            notifyOnBoot = true,
+            hasSendKey = true,
+            currentBootCount = 10,
+            lastHandledBootCount = 10,
+        )
+        assertFalse(duplicateBoot.shouldReschedule)
+        assertEquals("duplicate_boot_broadcast", duplicateBoot.reason)
+
+        // 关闭开机自启后，开机广播不恢复；但系统时间变化广播仍应重算排程
+        val disabled = BootPolicy.evaluate(
+            action = BootPolicy.ACTION_BOOT_COMPLETED,
+            userUnlocked = true,
+            autoStartOnBoot = false,
+            launchAppOnBoot = true,
+            notifyOnBoot = true,
+            hasSendKey = true,
+            currentBootCount = 11,
+            lastHandledBootCount = 10,
+        )
+        assertFalse(disabled.shouldReschedule)
+        assertEquals("auto_start_disabled", disabled.reason)
+
+        val timeChanged = BootPolicy.evaluate(
+            action = BootPolicy.ACTION_TIME_SET,
+            userUnlocked = true,
+            autoStartOnBoot = false,
+            launchAppOnBoot = false,
+            notifyOnBoot = true,
+            hasSendKey = true,
+            currentBootCount = 11,
+            lastHandledBootCount = 10,
+        )
+        assertTrue(timeChanged.shouldReschedule)
+        assertFalse(timeChanged.shouldLaunchUi)
+        assertFalse(timeChanged.shouldSendBootNotification)
+        assertFalse(timeChanged.shouldRecordBootHandled)
+    }
 }

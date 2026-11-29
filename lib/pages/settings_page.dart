@@ -9,6 +9,7 @@ class SettingsPage extends StatefulWidget {
     super.key,
     required this.config,
     required this.permissions,
+    this.lastBootRecoveredAt = 0,
     required this.onSaveConfig,
     required this.onOpenPermission,
     required this.onSendTestServerChan,
@@ -18,6 +19,7 @@ class SettingsPage extends StatefulWidget {
 
   final AppConfigModel config;
   final PermissionsStatusModel permissions;
+  final int lastBootRecoveredAt;
   final Future<void> Function(AppConfigModel config, {String? toastMessage})
       onSaveConfig;
   final ValueChanged<String> onOpenPermission;
@@ -145,6 +147,13 @@ class SettingsPageState extends State<SettingsPage> {
     if (!p.exactAlarm) return ('exactAlarm', '去开启精确闹钟');
     if (!p.batteryOptimization) return ('batteryOptimization', '去忽略电池优化');
     return null;
+  }
+
+  String _fmtBootTime(int epochMs) {
+    if (epochMs <= 0) return '尚未触发开机自启恢复';
+    final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
+    String p2(int n) => n.toString().padLeft(2, '0');
+    return '最近自启恢复：${dt.year}-${p2(dt.month)}-${p2(dt.day)} ${p2(dt.hour)}:${p2(dt.minute)}:${p2(dt.second)}';
   }
 
   Future<void> _saveAndTestSendKey() async {
@@ -513,6 +522,101 @@ class SettingsPageState extends State<SettingsPage> {
                           widget.config.copyWith(notifyOnBoot: v),
                         );
                       },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SectionHeader(
+              title: '系统启动自启',
+              subtitle: '备用机断电重启或系统更新重启后自动恢复打卡守护',
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _fmtBootTime(widget.lastBootRecoveredAt),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: cs.onSurfaceVariant,
+                                      fontFeatures: kTabularFigures,
+                                    ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusPill(
+                          label: widget.config.autoStartOnBoot ? '自启已开' : '自启已关',
+                          tone: widget.config.autoStartOnBoot
+                              ? StatusTone.success
+                              : StatusTone.neutral,
+                          icon: widget.config.autoStartOnBoot
+                              ? Icons.power_settings_new_rounded
+                              : Icons.pause_circle_outline_rounded,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        '开机自动启动守护服务与排程',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        '系统启动完成后自动重新注册精准闹钟并拉起前台保活服务',
+                      ),
+                      value: widget.config.autoStartOnBoot,
+                      onChanged: (v) {
+                        HapticFeedback.selectionClick();
+                        widget.onSaveConfig(
+                          widget.config.copyWith(
+                            autoStartOnBoot: v,
+                            launchAppOnBoot:
+                                v ? widget.config.launchAppOnBoot : false,
+                          ),
+                          toastMessage: v ? '已开启系统启动自启' : '已关闭系统启动自启',
+                        );
+                      },
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('开机同时自动打开主界面'),
+                      subtitle: Text(
+                        p.overlay
+                            ? '重启解锁后自动拉起 WorkAuto 界面，方便直观确认值守状态'
+                            : '需先开启「悬浮窗 / 后台弹出界面」权限，否则系统会拦截后台拉起界面',
+                      ),
+                      value: widget.config.autoStartOnBoot &&
+                          widget.config.launchAppOnBoot,
+                      onChanged: widget.config.autoStartOnBoot
+                          ? (v) {
+                              HapticFeedback.selectionClick();
+                              widget.onSaveConfig(
+                                widget.config.copyWith(launchAppOnBoot: v),
+                                toastMessage:
+                                    v ? '已开启开机自动打开主界面' : '已关闭开机自动打开主界面',
+                              );
+                            }
+                          : null,
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => widget.onOpenPermission('autostart'),
+                        icon:
+                            const Icon(Icons.rocket_launch_outlined, size: 18),
+                        label: Text(
+                          '在 ${p.romBrand} 系统设置中放行「自启动」',
+                        ),
+                      ),
                     ),
                   ],
                 ),

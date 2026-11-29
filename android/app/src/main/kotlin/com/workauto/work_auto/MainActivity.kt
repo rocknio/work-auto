@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
                     "todayIsWorkday" to todayStatus.isWorkday,
                     "todayReason" to todayStatus.reason,
                     "upcomingDays" to upcomingDays.map { it.toMap() },
+                    "lastBootRecoveredAt" to store.getLastBootRecoveredAt(),
                     "isRunning" to PunchOrchestrator.isBusy(),
                     "permissions" to PermissionHelper.getStatusMap(applicationContext),
                     "recentHistory" to store.getPunchHistory().take(15).map { it.toMap() },

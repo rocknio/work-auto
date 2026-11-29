@@ -491,6 +491,7 @@ class _WorkAutoShellState extends State<WorkAutoShell>
         key: _settingsKey,
         config: _state.config,
         permissions: _state.permissions,
+        lastBootRecoveredAt: _state.lastBootRecoveredAt,
         onSaveConfig: (cfg, {toastMessage}) =>
             _saveConfig(cfg, toastMessage: toastMessage),
         onOpenPermission: _openPermission,

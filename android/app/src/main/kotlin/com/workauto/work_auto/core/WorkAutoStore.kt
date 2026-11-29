@@ -111,6 +111,20 @@ class WorkAutoStore(context: Context) {
         prefs.edit().remove(KEY_EXECUTION_LOGS).apply()
     }
 
+    @Synchronized
+    fun getLastHandledBootCount(): Int = prefs.getInt(KEY_LAST_BOOT_COUNT, -1)
+
+    @Synchronized
+    fun getLastBootRecoveredAt(): Long = prefs.getLong(KEY_LAST_BOOT_RECOVERED_AT, 0L)
+
+    @Synchronized
+    fun recordBootRecovery(bootCount: Int, timestampMs: Long) {
+        prefs.edit()
+            .putInt(KEY_LAST_BOOT_COUNT, bootCount)
+            .putLong(KEY_LAST_BOOT_RECOVERED_AT, timestampMs)
+            .apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "workauto_prefs"
         private const val KEY_APP_CONFIG = "app_config"
@@ -118,6 +132,8 @@ class WorkAutoStore(context: Context) {
         private const val KEY_SCHEDULED_TASK = "scheduled_task"
         private const val KEY_PUNCH_HISTORY = "punch_history"
         private const val KEY_EXECUTION_LOGS = "execution_logs"
+        private const val KEY_LAST_BOOT_COUNT = "last_boot_count"
+        private const val KEY_LAST_BOOT_RECOVERED_AT = "last_boot_recovered_at"
         private const val MAX_HISTORY_ITEMS = 60
         private const val MAX_LOG_ITEMS = 100
     }
