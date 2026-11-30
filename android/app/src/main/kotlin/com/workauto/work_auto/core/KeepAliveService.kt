@@ -97,7 +97,7 @@ class KeepAliveService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_workauto)
-            .setColor(0xFF1A5E68.toInt())
+            .setColor(0xFF1D6FE2.toInt())
             .setContentTitle(title)
             .setContentText(contentText)
             .setOngoing(true)
